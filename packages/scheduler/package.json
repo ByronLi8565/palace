@@ -1,0 +1,10 @@
+{
+  "name": "@palace/scheduler",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@palace/core": "workspace:*",
+    "ts-fsrs": "^6.0.1"
+  }
+}

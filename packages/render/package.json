@@ -1,0 +1,11 @@
+{
+  "name": "@palace/render",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@palace/core": "workspace:*",
+    "katex": "^0.19.1",
+    "markdown-it": "^15.0.3"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["@cloudflare/workers-types"] },
+  "include": ["packages/*/src", "packages/*/test", "apps/worker/src", "alchemy.run.ts"]
+}

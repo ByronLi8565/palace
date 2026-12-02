@@ -1,0 +1,9 @@
+{
+  "name": "@palace/api",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@palace/core": "workspace:*"
+  }
+}

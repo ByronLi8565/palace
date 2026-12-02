@@ -1,0 +1,20 @@
+{
+  "name": "@palace/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.0",
+    "@palace/api": "workspace:*",
+    "@palace/core": "workspace:*",
+    "@palace/render": "workspace:*",
+    "@palace/scheduler": "workspace:*",
+    "katex": "^0.19.1"
+  },
+  "devDependencies": {
+    "vite": "latest"
+  }
+}

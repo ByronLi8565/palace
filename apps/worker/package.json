@@ -1,0 +1,16 @@
+{
+  "name": "@palace/worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@effect/sql-sqlite-do": "https://pkg.pr.new/Effect-TS/effect/@effect/sql-sqlite-do@b16fde2",
+    "@palace/api": "workspace:*",
+    "@palace/core": "workspace:*",
+    "@palace/render": "workspace:*",
+    "@palace/scheduler": "workspace:*",
+    "jose": "^6.2.19"
+  },
+  "devDependencies": {
+    "@effect/sql-sqlite-bun": "https://pkg.pr.new/Effect-TS/effect/@effect/sql-sqlite-bun@b16fde2"
+  }
+}
