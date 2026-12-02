@@ -234,8 +234,74 @@ table.decks { width: 100%; border-collapse: collapse; }
 
 .card:not(.revealed) { cursor: pointer; }
 
+.palette-button { padding: 2px 6px; color: var(--muted); }
+.palette-button-label { display: none; }
+
+.palette {
+  width: min(600px, calc(100vw - 32px));
+  max-height: min(520px, calc(100dvh - 96px));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45);
+  overflow: hidden;
+}
+
+.palette[open] { display: flex; flex-direction: column; }
+
+.palette::backdrop { background: rgb(0 43 54 / 0.35); }
+
+.palette-input {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 18px;
+  font-size: 1.05rem;
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+}
+
+.palette-results { overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+
+.palette-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.palette-option[aria-selected="true"] { background: var(--highlight); }
+.palette-option:hover:not(:disabled) { border: 0; }
+.palette-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.palette-category { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+
+.palette-empty { margin: 0; padding: 16px 18px; color: var(--muted); }
+
+.palette-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 6px 8px 6px 18px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.palette-close { padding: 4px 10px; font-size: 0.85rem; }
+
 @media (hover: none) {
   kbd { display: none; }
+  .palette-button-label { display: inline; }
+  .palette-keys { visibility: hidden; }
+  .palette-category { display: none; }
 }
 
 @media (max-width: 640px) {
@@ -268,4 +334,7 @@ table.decks { width: 100%; border-collapse: collapse; }
   .card-row .qa { grid-template-columns: 1fr; gap: 8px; }
 
   .done h1 { font-size: 1.8rem; }
+
+  .palette { margin-top: max(12px, env(safe-area-inset-top)); max-height: calc(100dvh - 24px); }
+  .palette-option { padding: 14px 12px; }
 }

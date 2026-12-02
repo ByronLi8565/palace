@@ -3,6 +3,7 @@ import { makeFsrs } from "@palace/scheduler"
 import { Clock, Effect, Layer, Schema } from "effect"
 import { Command, Component, Head, Router, UiSchema } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
+import { CommandsKey, invocationFor, shortcutRows, toSpecs, type UserCommand } from "../commands/Commands.ts"
 import { LibraryTag, Palace } from "../Palace.ts"
 import { htmlKey, InjectHtml, rendered } from "../Prose.ts"
 import { AppRoute } from "../routes.ts"
@@ -26,6 +27,7 @@ const StudyModel = Schema.Struct({
 })
 type StudyModel = typeof StudyModel.Type
 
+export type StudyMessage = typeof StudyMessage.Type
 export const StudyMessage = UiSchema.TaggedEnum({
   LoadedDue: { prompts: Schema.Array(DuePrompt) },
   FailedLoad: { reason: Schema.String },
@@ -124,11 +126,67 @@ const formatInterval = (ms: number) => {
 
 const grades: ReadonlyArray<Grade> = [1, 2, 3, 4]
 
+const gradeCommands = (model: StudyModel): ReadonlyArray<UserCommand<StudyMessage> & { readonly interval: string }> => {
+  const current = model.queue[0]
+  const preview = current === undefined ? null : scheduler.preview(current.memory, model.shownAt)
+  return grades.map((grade) => {
+    const interval = preview === null ? "" : formatInterval(preview[grade] - model.shownAt)
+    return {
+      id: `grade-${grade}`,
+      title: `Grade ${gradeLabels[grade]}`,
+      category: interval === "" ? "Study" : `Next review in ${interval}`,
+      keywords: ["grade", "answer", String(grade)],
+      bindings: [{ key: String(grade) }],
+      enabled: model.phase === "studying" && model.revealed,
+      message: StudyMessage.PressedGrade({ grade }),
+      interval
+    }
+  })
+}
+
+const studyCommands = (model: StudyModel): ReadonlyArray<UserCommand<StudyMessage>> => [
+  {
+    id: "reveal",
+    title: "Reveal answer",
+    category: "Study",
+    keywords: ["show", "flip"],
+    bindings: [{ key: " " }, { key: "Enter" }],
+    enabled: model.phase === "studying" && !model.revealed,
+    message: StudyMessage.PressedReveal()
+  },
+  ...gradeCommands(model),
+  {
+    id: "undo",
+    title: "Undo last review",
+    category: "Study",
+    keywords: ["revert", "back"],
+    bindings: [{ key: "u" }],
+    enabled: model.history.at(-1)?.logId != null,
+    message: StudyMessage.PressedUndo()
+  },
+  {
+    id: "end",
+    title: "End study session",
+    category: "Study",
+    keywords: ["stop", "quit", "exit"],
+    bindings: [{ key: "Escape" }],
+    enabled: model.phase === "studying",
+    message: StudyMessage.PressedEnd()
+  }
+]
+
 export const StudyNoDeps = Html.component({
   name: "Study",
   props: Schema.Struct({ deck: Schema.optional(Schema.String) }),
   model: StudyModel,
-  message: StudyMessage
+  message: StudyMessage,
+  reads: {
+    commands: {
+      owner: CommandsKey,
+      report: (model) => toSpecs("study", studyCommands(model)),
+      onChange: invocationFor("study", StudyMessage)
+    }
+  }
 }).make({
   init: ($) =>
     $.set({
@@ -188,15 +246,7 @@ export const StudyNoDeps = Html.component({
     FailedUndo: ($, { reason }) => $.evolve({ error: `Undo failed: ${reason}` }),
     PressedEnd: ($) => $.run(Navigation.Home.push().pipe(Command.asNoop))
   },
-  subscriptions: ({ model }) => [
-    HtmlSubscription.keySequences([
-      { key: " ", message: StudyMessage.PressedReveal() },
-      { key: "Enter", message: StudyMessage.PressedReveal() },
-      ...grades.map((grade) => ({ key: String(grade), message: StudyMessage.PressedGrade({ grade }) })),
-      { key: "u", message: StudyMessage.PressedUndo() },
-      ...(model.phase === "studying" ? [{ key: "Escape", message: StudyMessage.PressedEnd() }] : [])
-    ])
-  ],
+  subscriptions: ({ model }) => [HtmlSubscription.shortcuts(shortcutRows(studyCommands(model)))],
   head: ($) => [Head.title($.props.deck ?? "Study")],
   view: (h, model) => {
     const deckLabel = h.props.deck ?? "All decks"
@@ -220,7 +270,6 @@ export const StudyNoDeps = Html.component({
     const current = model.queue[0]!
     const faces = rendered(current.card, current.ordinal)
     const isCloze = current.card.content._tag === "Cloze"
-    const preview = scheduler.preview(current.memory, model.shownAt)
     const fresh = current.memory === null
     const prose = (html: string, className: string) =>
       h.div.key(htmlKey(html)).class("prose", className).onMount(InjectHtml({ html }))
@@ -243,13 +292,13 @@ export const StudyNoDeps = Html.component({
       h.footer.class("controls").children(
         model.revealed
           ? h.div.class("grades").children(
-            grades.map((grade) =>
-              h.button.key(`g${grade}`).class("grade", `grade-${grade}`)
-                .on("click", StudyMessage.PressedGrade({ grade }))
+            gradeCommands(model).map((command, index) =>
+              h.button.key(command.id).class("grade", command.id)
+                .on("click", command.message)
                 .children(
-                  h.span.class("label").children(gradeLabels[grade]),
-                  h.span.class("interval").children(formatInterval(preview[grade] - model.shownAt)),
-                  h.kbd(String(grade))
+                  h.span.class("label").children(gradeLabels[grades[index]!]),
+                  h.span.class("interval").children(command.interval),
+                  h.kbd(String(grades[index]))
                 )
             )
           )
