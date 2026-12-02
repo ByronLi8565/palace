@@ -231,7 +231,7 @@ export const StudyNoDeps = Html.component({
           `${model.queue.length} left · ${model.reviewed} done${fresh ? " · new" : ""}`
         )
       ),
-      h.article.class("card", model.revealed && "revealed").children(
+      h.article.class("card", model.revealed && "revealed").on("click", StudyMessage.PressedReveal()).children(
         isCloze && model.revealed
           ? prose(faces.back, "face")
           : prose(faces.front, "face"),

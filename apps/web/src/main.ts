@@ -7,8 +7,11 @@ import { Router } from "effect/ui"
 import { BrowserHost, BrowserRouter } from "effect/ui/html"
 import { App } from "./App.ts"
 import { AppRoute } from "./routes.ts"
+import { currentTheme } from "./Theme.ts"
 
-BrowserHost.mount(App, Router.props(AppRoute), document.getElementById("app")!).pipe(
+const props = Effect.map(Router.props(AppRoute), ({ route }) => ({ route, theme: currentTheme() }))
+
+BrowserHost.mount(App, props, document.getElementById("app")!).pipe(
   Layer.provide([BrowserRouter.layer({ routes: AppRoute }), FetchHttpClient.layer]),
   Layer.launch,
   Effect.runFork
