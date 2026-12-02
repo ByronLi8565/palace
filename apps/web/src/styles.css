@@ -338,3 +338,82 @@ table.decks { width: 100%; border-collapse: collapse; }
   .palette { margin-top: max(12px, env(safe-area-inset-top)); max-height: calc(100dvh - 24px); }
   .palette-option { padding: 14px 12px; }
 }
+
+.add-button {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.add-card {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.add-card[open] { display: grid; gap: 12px; }
+.add-card::backdrop { background: rgb(0 43 54 / 0.35); }
+
+.add-head, .add-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.add-mode { flex: 1 0 auto; font-weight: 700; }
+.add-deck { flex: 1 1 140px; min-width: 0; }
+.add-field { width: 100%; resize: vertical; }
+
+.add-deck, .add-field {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.add-deck:focus-visible, .add-field:focus-visible, .add-card button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.add-deck::placeholder, .add-field::placeholder { color: var(--muted); }
+
+.add-status { margin: 0; min-height: 1.4em; overflow-wrap: anywhere; }
+.add-status, .add-keys { font-size: 0.85rem; color: var(--muted); }
+.add-status.error { color: color-mix(in srgb, var(--red) 80%, var(--ink)); }
+
+.add-foot { padding-top: 12px; border-top: 1px solid var(--line); }
+.add-actions { display: flex; gap: 6px; margin-left: auto; }
+.add-card button { min-height: 44px; justify-content: center; }
+.add-actions .ghost { min-width: 44px; padding: 0; font-size: 1.4rem; border-color: var(--line); }
+.add-actions .primary-action {
+  min-width: 72px;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  nav.top { gap: 8px; }
+  .add-deck { order: 1; flex-basis: 100%; }
+}
+
+@media (hover: none) {
+  .add-keys { display: none; }
+}

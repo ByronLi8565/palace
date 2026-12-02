@@ -3,6 +3,7 @@ import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Command, Component, Head, Router, UiSchema } from "effect/ui"
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html"
+import { AddCard } from "./AddCard.ts"
 import { CommandHost } from "./commands/CommandHost.ts"
 import {
   CommandHistory,
@@ -30,6 +31,9 @@ export const AppMessage = UiSchema.TaggedEnum({
   ToggledTheme: {},
   ToggledPalette: {},
   ClosedPalette: {},
+  OpenedAddCard: {},
+  ClosedAddCard: {},
+  AddedCard: { deck: Schema.String },
   ChoseCommand: { command: CommandSpec },
   LoadedHistory: { history: CommandHistory },
   WentHome: {},
@@ -47,6 +51,8 @@ const Model = Schema.Struct({
   route: AppRoute,
   theme: Theme,
   paletteOpen: Schema.Boolean,
+  addOpen: Schema.Boolean,
+  lastDeck: Schema.NullOr(Schema.String),
   history: CommandHistory,
   invocation: Schema.NullOr(Invocation),
   seq: Schema.Number
@@ -56,6 +62,15 @@ type Model = typeof Model.Type
 const paletteBinding = { key: "k", mod: true, whileTyping: true, whileModal: true } as const
 
 const appCommands = (model: Model, decks: ReadonlyArray<DeckSummary>): ReadonlyArray<UserCommand<AppMessage>> => [
+  {
+    id: "add",
+    title: "Add card",
+    category: "Cards",
+    keywords: ["new", "create", "note"],
+    bindings: [{ key: "n" }],
+    enabled: !model.addOpen && model.route._tag !== "Study",
+    message: AppMessage.OpenedAddCard()
+  },
   {
     id: "theme",
     title: `Switch to ${model.theme === "light" ? "dark" : "light"} theme`,
@@ -105,6 +120,8 @@ export const AppNoDeps = Html.component({
       route: $.props.route,
       theme: $.props.theme,
       paletteOpen: false,
+      addOpen: false,
+      lastDeck: null,
       history: {},
       invocation: null,
       seq: 0
@@ -117,6 +134,9 @@ export const AppNoDeps = Html.component({
     },
     ToggledPalette: ($) => $.evolve({ paletteOpen: (open) => !open }),
     ClosedPalette: ($) => $.evolve({ paletteOpen: false }),
+    OpenedAddCard: ($) => $.evolve({ addOpen: true, paletteOpen: false }),
+    ClosedAddCard: ($) => $.evolve({ addOpen: false }),
+    AddedCard: ($, { deck }) => $.evolve({ lastDeck: deck }),
     LoadedHistory: ($, { history }) => $.evolve({ history }),
     ChoseCommand: ($, { command }) => {
       const history = remember($.model.history, command.id, Date.now())
@@ -146,6 +166,7 @@ export const AppNoDeps = Html.component({
   head: () => [Head.titleTemplate((title) => `${title} · Palace`), HtmlHead.lang("en")],
   view: (h, model) => {
     const { route, theme } = model
+    const add = appCommands(model, []).find((command) => command.id === "add")!
     return CommandHost(h, {
       props: { invocation: model.invocation },
       view: (host) =>
@@ -156,6 +177,9 @@ export const AppNoDeps = Html.component({
           h.nav.class("top").children(
             h.a.class("brand").attr("href", AppRoute.Home.href()).children("Palace"),
             h.a.attr("href", AppRoute.Browse.href()).children("Cards"),
+            h.button.class("ghost add-button").attr("aria-label", "Add card")
+              .disabled(add.enabled === false).on("click", add.message)
+              .children("+"),
             h.button.class("ghost palette-button").attr("aria-label", "Open command palette")
               .on("click", AppMessage.ToggledPalette())
               .children(h.span.class("palette-button-label").children("Commands"), h.kbd(shortcutLabel(paletteBinding)))
@@ -173,6 +197,19 @@ export const AppNoDeps = Html.component({
                 h.section.children(h.h1("Not found"), h.a.attr("href", AppRoute.Home.href()).children("Back to decks"))
             })
           ),
+          model.addOpen &&
+            AddCard(h, {
+              key: "add-card",
+              props: {
+                decks: decksOf(h.queries.decks).map((deck) => deck.deck),
+                defaultDeck: (route._tag === "Browse" ? route.search.deck : undefined) ?? model.lastDeck ??
+                  decksOf(h.queries.decks)[0]?.deck ?? "Inbox"
+              },
+              onEmit: {
+                Closed: () => AppMessage.ClosedAddCard(),
+                Added: ({ deck }) => AppMessage.AddedCard({ deck })
+              }
+            }),
           model.paletteOpen &&
             Palette(h, {
               key: "palette",
